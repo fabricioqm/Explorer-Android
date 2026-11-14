@@ -37,8 +37,17 @@ gradlew.bat assembleRelease    # Windows
 
 The APK is written to `app/build/outputs/apk/release/app-release.apk`.
 
-> The release APK is signed with your local debug key, so it is meant for installing on your own phone.
-> Building on another computer changes the signature: uninstall the previous version before installing the new one.
+### Signing
+
+Without extra setup, the release APK is signed with your local debug key (fine for your own phone).
+To sign with your own key, create `keystore.properties` in the project root (it is git-ignored):
+
+```properties
+storeFile=C:/path/to/your-key.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
 
 ## Install
 
