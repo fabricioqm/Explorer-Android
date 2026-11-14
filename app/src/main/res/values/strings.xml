@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Explorer</string>
+    <string name="system_files_label">Files</string>
+
+    <!-- Permission -->
+    <string name="perm_title">All files access</string>
+    <string name="perm_body">To view, copy, move and delete any file on your phone, Android requires you to turn on “Allow access to manage all files” for this app.</string>
+    <string name="perm_grant">Grant permission</string>
+    <string name="perm_skip">Not now</string>
+
+    <!-- Home -->
+    <string name="home_no_access">No “all files” permission: you’ll only see part of your storage.</string>
+    <string name="action_enable">Enable</string>
+    <string name="section_storage">Storage</string>
+    <string name="section_quick">Quick access</string>
+    <string name="section_other">Other</string>
+    <string name="system_root">System root</string>
+    <string name="system_root_sub">/ · Android system files (read-only)</string>
+    <string name="hidden_fm">Android’s hidden file manager</string>
+    <string name="hidden_fm_sub">The one tucked away in Settings › Storage</string>
+    <string name="storage_usage">%1$s used of %2$s · %3$s free</string>
+    <string name="q_downloads">Downloads</string>
+    <string name="q_camera">Camera</string>
+    <string name="q_screenshots">Screenshots</string>
+    <string name="q_pictures">Pictures</string>
+    <string name="q_documents">Documents</string>
+    <string name="q_music">Music</string>
+    <string name="q_movies">Movies</string>
+    <string name="q_whatsapp" translatable="false">WhatsApp</string>
+    <string name="q_android" translatable="false">Android</string>
+    <string name="language">Language</string>
+    <string name="language_system">System default</string>
+    <string name="language_en" translatable="false">English</string>
+    <string name="language_es" translatable="false">Español</string>
+
+    <!-- Browser -->
+    <string name="crumb_internal">Internal</string>
+    <string name="crumb_sd">SD card</string>
+    <string name="read_only">Read-only</string>
+    <string name="back">Back</string>
+    <string name="search">Search</string>
+    <string name="sort">Sort</string>
+    <string name="more">More</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_size">Size</string>
+    <string name="sort_date">Date</string>
+    <string name="sort_type">Type</string>
+    <string name="sort_desc">Descending order</string>
+    <string name="show_hidden">Show hidden files</string>
+    <string name="new_folder">New folder</string>
+    <string name="refresh">Refresh</string>
+    <string name="folder_details">Folder details</string>
+    <string name="copy_path">Copy path</string>
+    <string name="go_root">System root (/)</string>
+    <string name="home">Home</string>
+    <string name="cancel">Cancel</string>
+    <string name="select_all">Select all</string>
+    <string name="copy">Copy</string>
+    <string name="cut">Cut</string>
+    <string name="delete">Delete</string>
+    <string name="share">Share</string>
+    <string name="rename">Rename</string>
+    <string name="details">Details</string>
+    <string name="open_with">Open with…</string>
+    <string name="view_as_text">View as text</string>
+    <string name="close_search">Close search</string>
+    <string name="search_hint">Search here…</string>
+    <string name="clear">Clear</string>
+    <string name="search_subfolders">Search subfolders</string>
+    <string name="paste_here">Paste here</string>
+    <plurals name="clip_to_copy">
+        <item quantity="one">%d item to copy</item>
+        <item quantity="other">%d items to copy</item>
+    </plurals>
+    <plurals name="clip_to_move">
+        <item quantity="one">%d item to move</item>
+        <item quantity="other">%d items to move</item>
+    </plurals>
+    <string name="no_results">No results</string>
+    <string name="no_results_body">Nothing named “%s” here or in subfolders.</string>
+    <plurals name="search_results">
+        <item quantity="one">%d result in subfolders</item>
+        <item quantity="other">%d results in subfolders</item>
+    </plurals>
+    <string name="searching_suffix">" · searching…"</string>
+    <string name="no_access">No access</string>
+    <string name="android_blocks_dir">Since Android 11, the system blocks this folder for all apps.</string>
+    <string name="system_dir_denied">Android doesn’t let apps read this system folder. It can only be viewed on a rooted phone.</string>
+    <string name="try_root">Try with root</string>
+    <string name="nothing_matches">Nothing matches in this folder</string>
+    <string name="nothing_matches_body">Press search on the keyboard to also search subfolders.</string>
+    <string name="only_hidden">Only hidden files here</string>
+    <plurals name="only_hidden_body">
+        <item quantity="one">This folder has %d hidden item.</item>
+        <item quantity="other">This folder has %d hidden items.</item>
+    </plurals>
+    <string name="protected_title">Folder protected by Android</string>
+    <string name="protected_body">Since Android 11, apps can’t see the contents of Android/data or Android/obb.</string>
+    <string name="empty_folder">Empty folder</string>
+    <string name="link">Link</string>
+    <plurals name="items_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+
+    <!-- Dialogs -->
+    <string name="name">Name</string>
+    <string name="create">Create</string>
+    <string name="delete_one_title">Delete “%s”?</string>
+    <string name="delete_many_title">Delete %d items?</string>
+    <string name="cannot_undo">This can’t be undone.</string>
+    <string name="and_more">… and %d more</string>
+    <string name="path">Path</string>
+    <string name="type">Type</string>
+    <string name="folder">Folder</string>
+    <string name="unknown_type">Unknown (.%s)</string>
+    <string name="size">Size</string>
+    <string name="calculating">Calculating…</string>
+    <string name="size_partial">%s (approx., some parts are inaccessible)</string>
+    <string name="contents">Contents</string>
+    <string name="contents_value">%1$d files · %2$d folders</string>
+    <string name="modified">Modified</string>
+    <string name="permissions">Permissions</string>
+    <string name="owner">Owner (uid:gid)</string>
+    <string name="link_target">Links to</string>
+    <string name="app_access">Access for this app</string>
+    <string name="app_access_value">Read: %1$s · Write: %2$s</string>
+    <string name="yes">yes</string>
+    <string name="no">no</string>
+    <string name="close">Close</string>
+
+    <!-- Text viewer -->
+    <string name="line_wrap">Line wrap</string>
+    <string name="copy_all">Copy all</string>
+    <string name="cannot_read">Couldn’t read the file</string>
+    <string name="read_needs_root">Android doesn’t allow reading this file without root.</string>
+    <string name="binary_warning">This looks like a binary file; the text may show odd symbols.</string>
+    <string name="truncated_warning">Large file: only the first 512 KB is shown.</string>
+
+    <!-- Messages -->
+    <plurals name="msg_clip_ready">
+        <item quantity="one">%d item ready. Go to the destination folder and tap “Paste here”.</item>
+        <item quantity="other">%d items ready. Go to the destination folder and tap “Paste here”.</item>
+    </plurals>
+    <plurals name="msg_moved">
+        <item quantity="one">Done: %d item moved</item>
+        <item quantity="other">Done: %d items moved</item>
+    </plurals>
+    <plurals name="msg_copied">
+        <item quantity="one">Done: %d item copied</item>
+        <item quantity="other">Done: %d items copied</item>
+    </plurals>
+    <string name="msg_move_failed">%1$d of %2$d items couldn’t be moved</string>
+    <string name="msg_copy_failed">%1$d of %2$d items couldn’t be copied</string>
+    <plurals name="msg_deleted">
+        <item quantity="one">%d item deleted</item>
+        <item quantity="other">%d items deleted</item>
+    </plurals>
+    <plurals name="msg_delete_failed">
+        <item quantity="one">Couldn’t delete %d item</item>
+        <item quantity="other">Couldn’t delete %d items</item>
+    </plurals>
+    <string name="msg_renamed">Renamed to “%s”</string>
+    <string name="msg_rename_failed">Couldn’t rename (does that name already exist?)</string>
+    <string name="msg_folder_created">Folder “%s” created</string>
+    <string name="msg_folder_failed">Couldn’t create the folder</string>
+    <string name="msg_root_granted">Root access granted</string>
+    <string name="msg_root_denied">This phone isn’t rooted (or permission was denied)</string>
+    <string name="msg_error">Error: %s</string>
+    <string name="cannot_open">Can’t open this file</string>
+    <string name="no_app">No app can open this file</string>
+    <string name="share_files_only">Only files can be shared, not folders</string>
+    <string name="system_fm_missing">System file manager not found</string>
+</resources>
