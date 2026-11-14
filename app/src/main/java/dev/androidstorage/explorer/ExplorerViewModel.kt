@@ -13,6 +13,9 @@ import dev.androidstorage.explorer.data.FileItem
 import dev.androidstorage.explorer.data.FileRepo
 import dev.androidstorage.explorer.data.Listing
 import dev.androidstorage.explorer.data.RootShell
+import dev.androidstorage.explorer.data.StorageBreakdown
+import dev.androidstorage.explorer.data.StorageScanner
+import dev.androidstorage.explorer.data.Volume
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -27,6 +30,7 @@ enum class SortBy(@StringRes val label: Int) {
 
 sealed interface Screen {
     data object Home : Screen
+    data object Settings : Screen
     data class Browse(val path: String) : Screen
     data class Text(val item: FileItem, val from: String) : Screen
 }
@@ -92,6 +96,33 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.Home
     }
 
+    fun openSettings() {
+        screen = Screen.Settings
+    }
+
+    // ---------- Storage breakdown ----------
+
+    var breakdown by mutableStateOf<StorageBreakdown?>(null); private set
+    var scanning by mutableStateOf(false); private set
+    private var lastScan = 0L
+    private var scanJob: Job? = null
+
+    /** Analyzes what uses the space on a volume (cached for a minute, or until files change). */
+    fun scanStorage(volume: Volume) {
+        if (scanJob?.isActive == true) return
+        val fresh = breakdown?.root == volume.path && System.currentTimeMillis() - lastScan < 60_000
+        if (fresh) return
+        scanJob = viewModelScope.launch {
+            scanning = true
+            try {
+                breakdown = StorageScanner.scan(volume.path, volume.total, volume.free)
+                lastScan = System.currentTimeMillis()
+            } finally {
+                scanning = false
+            }
+        }
+    }
+
     fun openText(item: FileItem) {
         screen = Screen.Text(item, currentPath ?: item.parent)
     }
@@ -100,6 +131,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     fun back(): Boolean {
         when (val s = screen) {
             Screen.Home -> return false
+            Screen.Settings -> screen = Screen.Home
             is Screen.Text -> {
                 screen = Screen.Browse(s.from)
                 if (listingPath != s.from) load(s.from)
@@ -250,6 +282,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                 str(R.string.msg_error, e.message ?: e.javaClass.simpleName)
             }
             busy = false
+            lastScan = 0 // files changed: re-analyze storage next time Home is shown
             msg(m)
             refresh()
         }

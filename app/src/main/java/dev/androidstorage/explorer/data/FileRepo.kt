@@ -1,10 +1,12 @@
 package dev.androidstorage.explorer.data
 
+import android.app.usage.StorageStatsManager
 import android.content.Context
 import android.os.StatFs
 import android.os.storage.StorageManager
 import android.system.Os
 import android.system.OsConstants
+import dev.androidstorage.explorer.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -74,16 +76,22 @@ object FileRepo {
         }
     }
 
+    /** Storage volumes, labelled in the app language (not the system one). */
     fun volumes(ctx: Context): List<Volume> {
         val sm = ctx.getSystemService(StorageManager::class.java) ?: return emptyList()
+        val stats = ctx.getSystemService(StorageStatsManager::class.java)
         return sm.storageVolumes.mapNotNull { v ->
             val dir = v.directory ?: return@mapNotNull null
-            val st = runCatching { StatFs(dir.path) }.getOrNull()
+            // For internal storage, the same total/free figures Android shows in Settings.
+            val fromStats = if (v.isPrimary && stats != null) runCatching {
+                stats.getTotalBytes(StorageManager.UUID_DEFAULT) to stats.getFreeBytes(StorageManager.UUID_DEFAULT)
+            }.getOrNull() else null
+            val st = if (fromStats == null) runCatching { StatFs(dir.path) }.getOrNull() else null
             Volume(
-                label = v.getDescription(ctx),
+                label = ctx.getString(if (v.isRemovable) R.string.vol_external else R.string.vol_internal),
                 path = dir.path,
-                total = st?.totalBytes ?: 0,
-                free = st?.availableBytes ?: 0,
+                total = fromStats?.first ?: st?.totalBytes ?: 0,
+                free = fromStats?.second ?: st?.availableBytes ?: 0,
                 removable = v.isRemovable,
             )
         }

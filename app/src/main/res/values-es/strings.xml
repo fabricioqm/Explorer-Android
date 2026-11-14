@@ -29,6 +29,23 @@
     <string name="q_movies">Películas</string>
     <string name="language">Idioma</string>
     <string name="language_system">Predeterminado del sistema</string>
+    <string name="vol_internal">Almacenamiento interno</string>
+    <string name="vol_external">Almacenamiento externo</string>
+    <string name="view_details">Ver detalle</string>
+    <string name="analyzing">Analizando…</string>
+    <string name="cat_other">Otros archivos</string>
+    <string name="cat_system">Apps y sistema</string>
+    <string name="free_space">Libre</string>
+    <string name="system_note">«Apps y sistema» incluye las apps instaladas, sus datos y el propio Android.</string>
+
+    <!-- Settings -->
+    <string name="settings">Ajustes</string>
+    <string name="section_general">General</string>
+    <string name="section_about">Acerca de</string>
+    <string name="show_hidden_desc">Archivos y carpetas cuyo nombre empieza con punto</string>
+    <string name="version">Versión</string>
+    <string name="privacy">Privacidad</string>
+    <string name="privacy_desc">Sin acceso a Internet. Tus archivos nunca salen del teléfono.</string>
 
     <!-- Browser -->
     <string name="crumb_internal">Interno</string>

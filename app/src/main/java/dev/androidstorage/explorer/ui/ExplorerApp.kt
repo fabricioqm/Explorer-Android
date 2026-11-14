@@ -97,6 +97,7 @@ fun ExplorerApp(vm: ExplorerViewModel = viewModel()) {
         } else {
             when (val s = vm.screen) {
                 Screen.Home -> HomeScreen(vm, hasAccess, resumeTick, snackbar)
+                Screen.Settings -> SettingsScreen(vm)
                 is Screen.Browse -> BrowserScreen(vm, s.path, snackbar)
                 is Screen.Text -> TextViewerScreen(vm, s.item, snackbar)
             }

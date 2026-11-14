@@ -127,9 +127,11 @@ fun BrowserScreen(vm: ExplorerViewModel, path: String, snackbar: SnackbarHostSta
         onDispose { vm.scroll[path] = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
     }
 
-    fun onItemClick(item: FileItem) {
+    // Reads the selection when tapped (not when the list was drawn): once something is
+    // selected, a tap selects/deselects instead of opening.
+    val onItemClick: (FileItem) -> Unit = { item ->
         when {
-            selecting -> vm.toggleSelect(item)
+            vm.selection.isNotEmpty() -> vm.toggleSelect(item)
             item.isDir -> vm.navigate(item.path)
             item.isTextLike || item.viaRoot -> vm.openText(item)
             else -> FileActions.open(ctx, item)
@@ -216,7 +218,7 @@ fun BrowserScreen(vm: ExplorerViewModel, path: String, snackbar: SnackbarHostSta
                             showPath = true,
                             header = pluralStringResource(R.plurals.search_results, sortedResults.size, sortedResults.size) +
                                 if (vm.searching) stringResource(R.string.searching_suffix) else "",
-                            onClick = ::onItemClick,
+                            onClick = onItemClick,
                         )
                     }
                 }
@@ -260,7 +262,7 @@ fun BrowserScreen(vm: ExplorerViewModel, path: String, snackbar: SnackbarHostSta
                     vm = vm,
                     showPath = false,
                     header = null,
-                    onClick = ::onItemClick,
+                    onClick = onItemClick,
                 )
             }
         }

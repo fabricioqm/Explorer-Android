@@ -3,7 +3,6 @@ package dev.androidstorage.explorer.ui
 import android.os.Environment
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,19 +10,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MusicNote
@@ -31,16 +30,14 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.SdCard
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -49,13 +46,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -63,29 +60,37 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.androidstorage.explorer.AppLanguage
 import dev.androidstorage.explorer.ExplorerViewModel
 import dev.androidstorage.explorer.FileActions
 import dev.androidstorage.explorer.R
 import dev.androidstorage.explorer.data.FileRepo
 import dev.androidstorage.explorer.data.Fmt
+import dev.androidstorage.explorer.data.StorageBreakdown
+import dev.androidstorage.explorer.data.StorageCat
 import dev.androidstorage.explorer.data.Volume
 import java.io.File
 
-private data class QuickFolder(@StringRes val label: Int, val icon: ImageVector, val path: String)
+private data class QuickFolder(@StringRes val label: Int, val icon: ImageVector, val path: String, val cat: StorageCat)
 
 private fun quickFolders(p: String): List<QuickFolder> {
     fun first(vararg paths: String) = paths.firstOrNull { File(it).isDirectory } ?: paths.first()
     return listOf(
-        QuickFolder(R.string.q_downloads, Icons.Rounded.Download, "$p/Download"),
-        QuickFolder(R.string.q_camera, Icons.Rounded.PhotoCamera, "$p/DCIM/Camera"),
-        QuickFolder(R.string.q_screenshots, Icons.Rounded.Screenshot, first("$p/Pictures/Screenshots", "$p/DCIM/Screenshots")),
-        QuickFolder(R.string.q_pictures, Icons.Rounded.Image, "$p/Pictures"),
-        QuickFolder(R.string.q_documents, Icons.Rounded.Description, "$p/Documents"),
-        QuickFolder(R.string.q_music, Icons.Rounded.MusicNote, "$p/Music"),
-        QuickFolder(R.string.q_movies, Icons.Rounded.Movie, "$p/Movies"),
-        QuickFolder(R.string.q_whatsapp, Icons.Rounded.Forum, "$p/Android/media/com.whatsapp/WhatsApp/Media"),
-        QuickFolder(R.string.q_android, Icons.Rounded.Android, "$p/Android"),
+        QuickFolder(R.string.q_downloads, Icons.Rounded.Download, "$p/Download", StorageCat.DOWNLOADS),
+        QuickFolder(R.string.q_camera, Icons.Rounded.PhotoCamera, "$p/DCIM/Camera", StorageCat.CAMERA),
+        // Screenshots live inside Pictures, so they share its color.
+        QuickFolder(
+            R.string.q_screenshots, Icons.Rounded.Screenshot,
+            first("$p/Pictures/Screenshots", "$p/DCIM/Screenshots"), StorageCat.PICTURES,
+        ),
+        QuickFolder(R.string.q_pictures, Icons.Rounded.Image, "$p/Pictures", StorageCat.PICTURES),
+        QuickFolder(R.string.q_documents, Icons.Rounded.Description, "$p/Documents", StorageCat.DOCUMENTS),
+        QuickFolder(R.string.q_music, Icons.Rounded.MusicNote, "$p/Music", StorageCat.MUSIC),
+        QuickFolder(R.string.q_movies, Icons.Rounded.Movie, "$p/Movies", StorageCat.MOVIES),
+        QuickFolder(
+            R.string.q_whatsapp, Icons.Rounded.Forum,
+            "$p/Android/media/com.whatsapp/WhatsApp/Media", StorageCat.WHATSAPP,
+        ),
+        QuickFolder(R.string.q_android, Icons.Rounded.Android, "$p/Android", StorageCat.ANDROID),
     ).filter { File(it.path).isDirectory }
 }
 
@@ -94,17 +99,26 @@ private fun quickFolders(p: String): List<QuickFolder> {
 fun HomeScreen(vm: ExplorerViewModel, hasAccess: Boolean, refreshKey: Int, snackbar: SnackbarHostState) {
     val ctx = LocalContext.current
     val volumes = remember(refreshKey, hasAccess) { FileRepo.volumes(ctx) }
-    val primary = volumes.firstOrNull { !it.removable }?.path
-        ?: Environment.getExternalStorageDirectory().path
+    val primaryVolume = volumes.firstOrNull { !it.removable }
+    val primary = primaryVolume?.path ?: Environment.getExternalStorageDirectory().path
     val quick = remember(primary, refreshKey, hasAccess) { quickFolders(primary) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    var detailsFor by remember { mutableStateOf<Volume?>(null) }
+
+    LaunchedEffect(primaryVolume?.path, refreshKey, hasAccess) {
+        primaryVolume?.let { vm.scanStorage(it) }
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
-                actions = { LanguageMenu() },
+                actions = {
+                    IconButton(onClick = vm::openSettings) {
+                        Icon(Icons.Rounded.Settings, stringResource(R.string.settings))
+                    }
+                },
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -140,7 +154,16 @@ fun HomeScreen(vm: ExplorerViewModel, hasAccess: Boolean, refreshKey: Int, snack
             }
 
             item { SectionTitle(stringResource(R.string.section_storage)) }
-            items(volumes, key = { it.path }) { v -> StorageCard(v) { vm.openRoot(v.path) } }
+            items(volumes, key = { it.path }) { v ->
+                val b = vm.breakdown?.takeIf { it.root == v.path }
+                StorageCard(
+                    v = v,
+                    breakdown = b,
+                    analyzing = !v.removable && vm.scanning && b == null,
+                    onClick = { vm.openRoot(v.path) },
+                    onDetails = { detailsFor = v },
+                )
+            }
             item {
                 NavCard(
                     icon = Icons.Rounded.Memory,
@@ -171,34 +194,19 @@ fun HomeScreen(vm: ExplorerViewModel, hasAccess: Boolean, refreshKey: Int, snack
             }
         }
     }
-}
 
-/** Language picker: follow the system, English or Spanish (Android 13+). */
-@Composable
-private fun LanguageMenu() {
-    if (!AppLanguage.isSupported) return
-    val ctx = LocalContext.current
-    var open by remember { mutableStateOf(false) }
-    val current = remember(open) { AppLanguage.current(ctx) }
-    val options = listOf(
-        "" to stringResource(R.string.language_system),
-        "en" to stringResource(R.string.language_en),
-        "es" to stringResource(R.string.language_es),
-    )
-    Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Rounded.Language, stringResource(R.string.language)) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { (tag, label) ->
-                DropdownMenuItem(
-                    text = { Text(label) },
-                    trailingIcon = { if (current == tag) Icon(Icons.Rounded.Check, null) },
-                    onClick = {
-                        open = false
-                        if (current != tag) AppLanguage.set(ctx, tag)
-                    },
-                )
-            }
-        }
+    val shown = detailsFor
+    val b = vm.breakdown
+    if (shown != null && b != null && b.root == shown.path) {
+        BreakdownSheet(
+            title = shown.label,
+            breakdown = b,
+            onOpenFolder = { folder ->
+                detailsFor = null
+                vm.openFolder(folder, shown.path)
+            },
+            onDismiss = { detailsFor = null },
+        )
     }
 }
 
@@ -213,29 +221,59 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun StorageCard(v: Volume, onClick: () -> Unit) {
+private fun StorageCard(
+    v: Volume,
+    breakdown: StorageBreakdown?,
+    analyzing: Boolean,
+    onClick: () -> Unit,
+    onDetails: () -> Unit,
+) {
     val used = (v.total - v.free).coerceAtLeast(0)
-    val fraction = if (v.total > 0) used.toFloat() / v.total else 0f
-    Card(onClick = onClick, shape = RoundedCornerShape(20.dp)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBubble(if (v.removable) Icons.Rounded.SdCard else Icons.Rounded.PhoneAndroid)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(v.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { fraction },
-                    modifier = Modifier.fillMaxWidth().height(8.dp),
-                    strokeCap = StrokeCap.Round,
-                    gapSize = 0.dp,
-                    drawStopIndicator = {},
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    stringResource(R.string.storage_usage, Fmt.size(used), Fmt.size(v.total), Fmt.size(v.free)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+    val cardColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val usage = stringResource(R.string.storage_usage, Fmt.size(used), Fmt.size(v.total), Fmt.size(v.free))
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = cardColor),
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBubble(if (v.removable) Icons.Rounded.SdCard else Icons.Rounded.PhoneAndroid)
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(v.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        usage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            SegmentedBar(
+                parts = if (breakdown != null) breakdownParts(breakdown)
+                else listOf(MaterialTheme.colorScheme.primary to used),
+                total = breakdown?.total ?: v.total,
+                gapColor = cardColor,
+                description = usage,
+            )
+            Row(
+                Modifier.fillMaxWidth().height(40.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
+            ) {
+                when {
+                    breakdown != null -> TextButton(onClick = onDetails) {
+                        Text(stringResource(R.string.view_details))
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(18.dp))
+                    }
+                    analyzing -> Text(
+                        stringResource(R.string.analyzing),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 12.dp),
+                    )
+                }
             }
         }
     }
@@ -264,7 +302,8 @@ private fun QuickTile(q: QuickFolder, modifier: Modifier, onClick: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBubble(q.icon, size = 40)
+            // Same color as this folder's segment in the storage bar.
+            IconBubble(q.icon, size = 40, tint = catColor(q.cat))
             Spacer(Modifier.width(12.dp))
             Text(
                 stringResource(q.label),
