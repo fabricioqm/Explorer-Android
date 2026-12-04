@@ -36,7 +36,7 @@ data class FileDetails(
 
 class TextContent(val text: String, val truncated: Boolean, val binary: Boolean)
 
-/** The file is not readable without root. */
+/** Android doesn't let apps read the file. */
 class NoReadAccessException : Exception()
 
 object FileRepo {
@@ -70,10 +70,7 @@ object FileRepo {
 
     suspend fun list(path: String): Listing = withContext(Dispatchers.IO) {
         val children = File(path).listFiles()
-        when {
-            children != null -> Listing.Ok(children.map { item(it) })
-            else -> RootShell.list(path)?.let { Listing.Ok(it) } ?: Listing.Denied
-        }
+        if (children != null) Listing.Ok(children.map { item(it) }) else Listing.Denied
     }
 
     /** Storage volumes, labelled in the app language (not the system one). */
@@ -186,7 +183,7 @@ object FileRepo {
         var files = 0
         var dirs = 0
         var partial = false
-        if (item.isDir && !item.viaRoot) {
+        if (item.isDir) {
             val stack = ArrayDeque<File>().apply { add(File(item.path)) }
             var seen = 0
             while (stack.isNotEmpty()) {
@@ -223,20 +220,16 @@ object FileRepo {
     suspend fun readText(item: FileItem, max: Int = 512 * 1024): Result<TextContent> = withContext(Dispatchers.IO) {
         runCatching {
             val f = File(item.path)
-            val bytes: ByteArray = if (f.canRead()) {
-                f.inputStream().use { input ->
-                    val buf = ByteArray(max + 1)
-                    var n = 0
-                    while (n < buf.size) {
-                        val r = input.read(buf, n, buf.size - n)
-                        if (r < 0) break
-                        n += r
-                    }
-                    buf.copyOf(n)
+            if (!f.canRead()) throw NoReadAccessException()
+            val bytes: ByteArray = f.inputStream().use { input ->
+                val buf = ByteArray(max + 1)
+                var n = 0
+                while (n < buf.size) {
+                    val r = input.read(buf, n, buf.size - n)
+                    if (r < 0) break
+                    n += r
                 }
-            } else {
-                RootShell.readBytes(item.path, max + 1)
-                    ?: throw NoReadAccessException()
+                buf.copyOf(n)
             }
             val truncated = bytes.size > max
             val data = if (truncated) bytes.copyOf(max) else bytes

@@ -17,7 +17,6 @@ import androidx.lifecycle.viewModelScope
 import dev.androidstorage.explorer.data.FileItem
 import dev.androidstorage.explorer.data.FileRepo
 import dev.androidstorage.explorer.data.Listing
-import dev.androidstorage.explorer.data.RootShell
 import dev.androidstorage.explorer.data.StorageBreakdown
 import dev.androidstorage.explorer.data.StorageScanner
 import dev.androidstorage.explorer.data.Volume
@@ -477,20 +476,6 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         runOp {
             if (FileRepo.createFolder(dir, name)) str(R.string.msg_folder_created, name)
             else str(R.string.msg_folder_failed)
-        }
-    }
-
-    fun tryRoot() {
-        viewModelScope.launch {
-            busy = true
-            val ok = RootShell.request()
-            busy = false
-            if (ok) {
-                msg(str(R.string.msg_root_granted))
-                refresh()
-            } else {
-                msg(str(R.string.msg_root_denied))
-            }
         }
     }
 }

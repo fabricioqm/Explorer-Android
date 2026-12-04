@@ -103,8 +103,7 @@
     <string name="searching_suffix">" · searching…"</string>
     <string name="no_access">No access</string>
     <string name="android_blocks_dir">Since Android 11, the system blocks this folder for all apps.</string>
-    <string name="system_dir_denied">Android doesn’t let apps read this system folder. It can only be viewed on a rooted phone.</string>
-    <string name="try_root">Try with root</string>
+    <string name="system_dir_denied">Android doesn’t let apps read this system folder.</string>
     <string name="nothing_matches">Nothing matches in this folder</string>
     <string name="nothing_matches_body">Press search on the keyboard to also search subfolders.</string>
     <string name="only_hidden">Only hidden files here</string>
@@ -152,7 +151,7 @@
     <string name="line_wrap">Line wrap</string>
     <string name="copy_all">Copy all</string>
     <string name="cannot_read">Couldn’t read the file</string>
-    <string name="read_needs_root">Android doesn’t allow reading this file without root.</string>
+    <string name="read_denied">Android doesn’t let apps read this file.</string>
     <string name="binary_warning">This looks like a binary file; the text may show odd symbols.</string>
     <string name="truncated_warning">Large file: only the first 512 KB is shown.</string>
 
@@ -183,8 +182,6 @@
     <string name="msg_rename_failed">Couldn’t rename (does that name already exist?)</string>
     <string name="msg_folder_created">Folder “%s” created</string>
     <string name="msg_folder_failed">Couldn’t create the folder</string>
-    <string name="msg_root_granted">Root access granted</string>
-    <string name="msg_root_denied">This phone isn’t rooted (or permission was denied)</string>
     <string name="msg_error">Error: %s</string>
     <string name="cannot_open">Can’t open this file</string>
     <string name="no_app">No app can open this file</string>

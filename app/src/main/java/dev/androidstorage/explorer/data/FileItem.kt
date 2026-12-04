@@ -19,8 +19,6 @@ data class FileItem(
     val canWrite: Boolean = false,
     /** Number of entries in a folder; -1 = not readable; null = not computed. */
     val childCount: Int? = null,
-    /** Listed through a root shell. */
-    val viaRoot: Boolean = false,
 ) {
     val isHidden: Boolean get() = name.startsWith(".")
     val extension: String get() = name.substringAfterLast('.', "").lowercase(Locale.ROOT)

@@ -102,8 +102,7 @@
     <string name="searching_suffix">" · buscando…"</string>
     <string name="no_access">Sin acceso</string>
     <string name="android_blocks_dir">Desde Android 11, el sistema bloquea esta carpeta a todas las apps.</string>
-    <string name="system_dir_denied">Android no deja que las apps lean esta carpeta del sistema. Solo se puede ver con un teléfono rooteado.</string>
-    <string name="try_root">Intentar con root</string>
+    <string name="system_dir_denied">Android no deja que las apps lean esta carpeta del sistema.</string>
     <string name="nothing_matches">Nada coincide en esta carpeta</string>
     <string name="nothing_matches_body">Pulsa buscar en el teclado para buscar también en las subcarpetas.</string>
     <string name="only_hidden">Solo hay archivos ocultos</string>
@@ -153,7 +152,7 @@
     <string name="line_wrap">Ajuste de línea</string>
     <string name="copy_all">Copiar todo</string>
     <string name="cannot_read">No se pudo leer</string>
-    <string name="read_needs_root">Android no permite leer este archivo sin root.</string>
+    <string name="read_denied">Android no deja que las apps lean este archivo.</string>
     <string name="binary_warning">Parece un archivo binario; el texto puede verse con símbolos raros.</string>
     <string name="truncated_warning">Archivo grande: se muestran solo los primeros 512 KB.</string>
 
@@ -189,8 +188,6 @@
     <string name="msg_rename_failed">No se pudo renombrar (¿ya existe ese nombre?)</string>
     <string name="msg_folder_created">Carpeta «%s» creada</string>
     <string name="msg_folder_failed">No se pudo crear la carpeta</string>
-    <string name="msg_root_granted">Acceso root concedido</string>
-    <string name="msg_root_denied">Este teléfono no tiene root (o se denegó el permiso)</string>
     <string name="msg_error">Error: %s</string>
     <string name="cannot_open">No se puede abrir este archivo</string>
     <string name="no_app">No hay ninguna app para abrir este archivo</string>

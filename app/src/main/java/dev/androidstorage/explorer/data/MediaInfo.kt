@@ -14,7 +14,7 @@ object MediaInfo {
     private val reader = Dispatchers.IO.limitedParallelism(2)
 
     fun hasDuration(item: FileItem): Boolean =
-        (item.kind == FileKind.VIDEO || item.kind == FileKind.AUDIO) && item.canRead && !item.viaRoot
+        (item.kind == FileKind.VIDEO || item.kind == FileKind.AUDIO) && item.canRead
 
     /** The duration if it was already read: null = not read yet, -1 = none. */
     fun known(item: FileItem): Long? = cache.get(key(item))

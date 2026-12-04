@@ -480,7 +480,7 @@ fun DetailsDialog(item: FileItem, onDismiss: () -> Unit) {
                 }
                 DetailRow(stringResource(R.string.size), sizeText)
                 rememberDuration(item)?.let { DetailRow(stringResource(R.string.duration), Fmt.duration(it)) }
-                if (item.isDir && d != null && !item.viaRoot) {
+                if (item.isDir && d != null) {
                     DetailRow(stringResource(R.string.contents), stringResource(R.string.contents_value, d.files, d.dirs))
                 }
                 if (item.modified > 0) DetailRow(stringResource(R.string.modified), Fmt.date(item.modified))
