@@ -83,7 +83,8 @@ fun ExplorerApp(vm: ExplorerViewModel = viewModel()) {
             vm.refresh()
         }
         resumeTick++
-        onPauseOrDispose { }
+        vm.onResume()
+        onPauseOrDispose { vm.onPause() }
     }
 
     BackHandler(enabled = vm.screen != Screen.Home) { vm.back() }

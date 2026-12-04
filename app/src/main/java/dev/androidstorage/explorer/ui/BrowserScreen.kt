@@ -92,7 +92,6 @@ import dev.androidstorage.explorer.SortBy
 import dev.androidstorage.explorer.data.FileItem
 import dev.androidstorage.explorer.data.FileRepo
 import dev.androidstorage.explorer.data.Listing
-import dev.androidstorage.explorer.data.RootShell
 import java.io.File
 
 private sealed interface Dlg {
@@ -133,7 +132,7 @@ fun BrowserScreen(vm: ExplorerViewModel, path: String, snackbar: SnackbarHostSta
         when {
             vm.selection.isNotEmpty() -> vm.toggleSelect(item)
             item.isDir -> vm.navigate(item.path)
-            item.isTextLike || item.viaRoot -> vm.openText(item)
+            item.isTextLike -> vm.openText(item)
             else -> FileActions.open(ctx, item)
         }
     }
@@ -222,16 +221,13 @@ fun BrowserScreen(vm: ExplorerViewModel, path: String, snackbar: SnackbarHostSta
                         )
                     }
                 }
-                listing is Listing.Denied -> {
-                    val restricted = isRestrictedAndroidDir(path)
-                    EmptyState(
-                        icon = Icons.Rounded.Lock,
-                        title = stringResource(R.string.no_access),
-                        text = stringResource(if (restricted) R.string.android_blocks_dir else R.string.system_dir_denied),
-                        actionLabel = if (!restricted && !RootShell.granted) stringResource(R.string.try_root) else null,
-                        onAction = vm::tryRoot,
-                    )
-                }
+                listing is Listing.Denied -> EmptyState(
+                    icon = Icons.Rounded.Lock,
+                    title = stringResource(R.string.no_access),
+                    text = stringResource(
+                        if (isRestrictedAndroidDir(path)) R.string.android_blocks_dir else R.string.system_dir_denied
+                    ),
+                )
                 listing == null -> {}
                 items.isEmpty() -> {
                     val hidden = vm.hiddenCount()

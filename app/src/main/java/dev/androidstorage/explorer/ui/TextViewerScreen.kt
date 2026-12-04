@@ -103,7 +103,7 @@ fun TextViewerScreen(vm: ExplorerViewModel, item: FileItem, snackbar: SnackbarHo
                     EmptyState(
                         Icons.Rounded.ErrorOutline,
                         stringResource(R.string.cannot_read),
-                        if (e is NoReadAccessException) stringResource(R.string.read_needs_root) else e?.message.orEmpty(),
+                        if (e is NoReadAccessException) stringResource(R.string.read_denied) else e?.message.orEmpty(),
                     )
                 }
                 else -> {

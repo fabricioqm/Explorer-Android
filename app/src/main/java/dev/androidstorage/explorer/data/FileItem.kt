@@ -19,8 +19,6 @@ data class FileItem(
     val canWrite: Boolean = false,
     /** Number of entries in a folder; -1 = not readable; null = not computed. */
     val childCount: Int? = null,
-    /** Listed through a root shell. */
-    val viaRoot: Boolean = false,
 ) {
     val isHidden: Boolean get() = name.startsWith(".")
     val extension: String get() = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
@@ -85,6 +83,16 @@ object Fmt {
             v /= 1000; i++
         }
         return String.format(Locale.getDefault(), if (v < 10) "%.1f %s" else "%.0f %s", v, units[i])
+    }
+
+    /** "3:07" or "1:02:45". */
+    fun duration(ms: Long): String {
+        val total = ((ms + 500) / 1000).coerceAtLeast(1)
+        val h = total / 3600
+        val m = total % 3600 / 60
+        val s = total % 60
+        return if (h > 0) String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s)
+        else String.format(Locale.ROOT, "%d:%02d", m, s)
     }
 
     private var dateLocale: Locale? = null

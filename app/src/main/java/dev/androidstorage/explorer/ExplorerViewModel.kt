@@ -2,9 +2,14 @@ package dev.androidstorage.explorer
 
 import android.app.Application
 import android.content.Context
+import android.database.ContentObserver
+import android.os.FileObserver
+import android.os.SystemClock
+import android.provider.MediaStore
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -12,14 +17,17 @@ import androidx.lifecycle.viewModelScope
 import dev.androidstorage.explorer.data.FileItem
 import dev.androidstorage.explorer.data.FileRepo
 import dev.androidstorage.explorer.data.Listing
-import dev.androidstorage.explorer.data.RootShell
 import dev.androidstorage.explorer.data.StorageBreakdown
 import dev.androidstorage.explorer.data.StorageScanner
 import dev.androidstorage.explorer.data.Volume
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 enum class SortBy(@StringRes val label: Int) {
     NAME(R.string.sort_name),
@@ -36,6 +44,15 @@ sealed interface Screen {
 }
 
 data class Clip(val paths: List<String>, val cut: Boolean)
+
+/** Changes to a folder's contents (not every write while a file is being copied). */
+private const val FOLDER_EVENTS = FileObserver.CREATE or FileObserver.DELETE or FileObserver.MOVED_FROM or
+    FileObserver.MOVED_TO or FileObserver.CLOSE_WRITE or FileObserver.DELETE_SELF or FileObserver.MOVE_SELF
+
+private val VOLUME_ROOT = Regex("^/storage/(emulated/\\d+|[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4})(?=/|$)")
+
+/** The storage root that holds [path] (internal storage, an SD card…), or "/" for system folders. */
+private fun volumeRoot(path: String): String = VOLUME_ROOT.find(path)?.value ?: "/"
 
 class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("explorer", Context.MODE_PRIVATE)
@@ -82,8 +99,13 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         navigate(path)
     }
 
+    /** Opens a Home shortcut: Back from that folder returns straight to Home. */
+    fun openShortcut(path: String) = openFolder(path, path)
+
     fun navigate(path: String) {
-        if (path != baseRoot && !path.startsWith("${baseRoot.trimEnd('/')}/")) baseRoot = "/"
+        // Left the folder it was opened from (e.g. a breadcrumb above a shortcut): Back now walks
+        // up to the storage root that holds the folder.
+        if (path != baseRoot && !path.startsWith("${baseRoot.trimEnd('/')}/")) baseRoot = volumeRoot(path)
         selection = emptySet()
         closeSearch()
         screen = Screen.Browse(path)
@@ -105,21 +127,136 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     var breakdown by mutableStateOf<StorageBreakdown?>(null); private set
     var scanning by mutableStateOf(false); private set
     private var lastScan = 0L
+    /** Files changed since the last analysis started. */
+    private var scanDirty = false
     private var scanJob: Job? = null
 
     /** Analyzes what uses the space on a volume (cached for a minute, or until files change). */
     fun scanStorage(volume: Volume) {
-        if (scanJob?.isActive == true) return
-        val fresh = breakdown?.root == volume.path && System.currentTimeMillis() - lastScan < 60_000
+        if (scanJob?.isActive == true) return // it analyzes again by itself if files changed meanwhile
+        val fresh = breakdown?.root == volume.path && !scanDirty &&
+            System.currentTimeMillis() - lastScan < 60_000
         if (fresh) return
         scanJob = viewModelScope.launch {
             scanning = true
             try {
-                breakdown = StorageScanner.scan(volume.path, volume.total, volume.free)
-                lastScan = System.currentTimeMillis()
+                var v = volume
+                while (true) {
+                    scanDirty = false
+                    breakdown = StorageScanner.scan(v.path, v.total, v.free)
+                    lastScan = System.currentTimeMillis()
+                    if (!scanDirty || screen != Screen.Home) break
+                    // Files are still changing (e.g. a long copy from the PC): don't analyze nonstop.
+                    delay(3_000)
+                    v = FileRepo.volumes(getApplication()).firstOrNull { it.path == v.path } ?: v
+                }
             } finally {
                 scanning = false
             }
+        }
+    }
+
+    // ---------- Live updates ----------
+
+    /** Increases whenever files change outside the app (a PC over USB, other apps…). */
+    var filesVersion by mutableIntStateOf(0); private set
+
+    private val changes = Channel<Unit>(Channel.CONFLATED)
+    private val filesChanged = AtomicBoolean(false)
+    private var resumed = false
+    private var watchedPath: String? = null
+    private var folderObserver: FileObserver? = null
+
+    /** MediaStore is told about every change made over USB (MTP) and by most apps. */
+    private val mediaObserver = object : ContentObserver(null) {
+        override fun onChange(selfChange: Boolean) = onFilesChanged()
+    }
+
+    /** Called from any thread. */
+    private fun onFilesChanged() {
+        filesChanged.set(true)
+        changes.trySend(Unit)
+    }
+
+    init {
+        runCatching {
+            app.contentResolver.registerContentObserver(MediaStore.AUTHORITY_URI, true, mediaObserver)
+        }
+        viewModelScope.launch {
+            var lastReload = 0L
+            for (signal in changes) {
+                if (!resumed) continue // onResume() sends a new signal
+                // Groups a burst of events (e.g. many files copied from the PC) into one reload,
+                // and never spends more than half the time reloading.
+                delay(maxOf(400L, lastReload))
+                changes.tryReceive()
+                if (!resumed) continue
+                if (filesChanged.getAndSet(false)) {
+                    scanDirty = true
+                    filesVersion++
+                }
+                val start = SystemClock.elapsedRealtime()
+                reloadQuietly()
+                lastReload = SystemClock.elapsedRealtime() - start
+            }
+        }
+    }
+
+    override fun onCleared() {
+        runCatching { getApplication<Application>().contentResolver.unregisterContentObserver(mediaObserver) }
+        folderObserver?.stopWatching()
+    }
+
+    /** The app is visible again: catch up with whatever changed while it was in the background. */
+    fun onResume() {
+        resumed = true
+        changes.trySend(Unit)
+    }
+
+    fun onPause() {
+        resumed = false
+    }
+
+    /** Watches the open folder, for changes that don't go through MediaStore. */
+    private fun watch(path: String) {
+        if (path == watchedPath) return
+        folderObserver?.stopWatching()
+        watchedPath = path
+        folderObserver = object : FileObserver(File(path), FOLDER_EVENTS) {
+            override fun onEvent(event: Int, name: String?) {
+                if (event and FOLDER_EVENTS != 0) onFilesChanged()
+            }
+        }.also { it.startWatching() }
+    }
+
+    /** Re-reads the open folder without clearing it, so the list just updates in place. */
+    private suspend fun reloadQuietly() {
+        val path = listingPath ?: return
+        val s = screen
+        if (s !is Screen.Browse && s !is Screen.Text) return
+        val gen = loadGen
+        if (s is Screen.Browse) {
+            // The open folder was deleted or renamed (e.g. from the PC): go to the closest one left.
+            val existing = withContext(Dispatchers.IO) {
+                val dir = File(path)
+                if (dir.exists() || dir.parentFile?.list() == null) return@withContext path
+                generateSequence(dir.parentFile) { it.parentFile }.firstOrNull { it.exists() }?.path
+            }
+            if (gen != loadGen) return
+            if (existing != path) {
+                if (existing == null) goHome() else navigate(existing)
+                return
+            }
+        }
+        val result = FileRepo.list(path)
+        if (gen != loadGen || listingPath != path || result == listing) return
+        listing = result
+        // Forget selected files that no longer exist.
+        if (selection.isNotEmpty()) {
+            val alive = ((result as? Listing.Ok)?.items.orEmpty() + searchResults.orEmpty())
+                .mapTo(HashSet()) { it.path }
+            val kept = selection.filterTo(HashSet()) { it in alive }
+            if (kept.size != selection.size) selection = kept
         }
     }
 
@@ -154,6 +291,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         val gen = ++loadGen
         if (listingPath != path) listing = null
         listingPath = path
+        watch(path)
         loading = true
         viewModelScope.launch {
             val result = FileRepo.list(path)
@@ -282,7 +420,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                 str(R.string.msg_error, e.message ?: e.javaClass.simpleName)
             }
             busy = false
-            lastScan = 0 // files changed: re-analyze storage next time Home is shown
+            scanDirty = true // files changed: re-analyze storage next time Home is shown
             msg(m)
             refresh()
         }
@@ -338,20 +476,6 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         runOp {
             if (FileRepo.createFolder(dir, name)) str(R.string.msg_folder_created, name)
             else str(R.string.msg_folder_failed)
-        }
-    }
-
-    fun tryRoot() {
-        viewModelScope.launch {
-            busy = true
-            val ok = RootShell.request()
-            busy = false
-            if (ok) {
-                msg(str(R.string.msg_root_granted))
-                refresh()
-            } else {
-                msg(str(R.string.msg_root_denied))
-            }
         }
     }
 }
