@@ -133,6 +133,7 @@
     <string name="folder">Folder</string>
     <string name="unknown_type">Unknown (.%s)</string>
     <string name="size">Size</string>
+    <string name="duration">Duration</string>
     <string name="calculating">Calculating…</string>
     <string name="size_partial">%s (approx., some parts are inaccessible)</string>
     <string name="contents">Contents</string>

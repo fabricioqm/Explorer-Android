@@ -80,6 +80,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import dev.androidstorage.explorer.FileActions
 import dev.androidstorage.explorer.R
 import dev.androidstorage.explorer.data.FileDetails
@@ -87,6 +88,7 @@ import dev.androidstorage.explorer.data.FileItem
 import dev.androidstorage.explorer.data.FileKind
 import dev.androidstorage.explorer.data.FileRepo
 import dev.androidstorage.explorer.data.Fmt
+import dev.androidstorage.explorer.data.MediaInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -148,6 +150,7 @@ fun FileRow(
     onLongClick: () -> Unit,
 ) {
     val res = LocalContext.current.resources
+    val duration = rememberDuration(item)
     val bg = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
     Row(
         Modifier
@@ -168,7 +171,7 @@ fun FileRow(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (item.isHidden) 0.6f else 1f),
             )
             Text(
-                subtitle(res, item, showPath),
+                subtitle(res, item, showPath, duration),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -185,7 +188,7 @@ fun FileRow(
     }
 }
 
-private fun subtitle(res: Resources, item: FileItem, showPath: Boolean): String {
+private fun subtitle(res: Resources, item: FileItem, showPath: Boolean, duration: Long?): String {
     val parts = mutableListOf<String>()
     if (showPath) parts += item.parent
     if (item.isDir) {
@@ -195,14 +198,27 @@ private fun subtitle(res: Resources, item: FileItem, showPath: Boolean): String 
             else -> parts += res.getQuantityString(R.plurals.items_count, c, c)
         }
     } else {
+        if (duration != null) parts += Fmt.duration(duration)
         parts += Fmt.size(item.size)
     }
     if (item.modified > 0) parts += Fmt.date(item.modified)
     return parts.joinToString(" · ")
 }
 
+/** Length of a video or audio file in ms (read in the background), or null. */
+@Composable
+fun rememberDuration(item: FileItem): Long? {
+    val wanted = MediaInfo.hasDuration(item)
+    val ms by produceState(if (wanted) MediaInfo.known(item) else -1L, item.path, item.size, item.modified, wanted) {
+        // Instant when already read; otherwise read now (also after the file was replaced).
+        value = if (wanted) MediaInfo.duration(item) else -1L
+    }
+    return ms?.takeIf { it >= 0 }
+}
+
 @Composable
 private fun FileThumb(item: FileItem, selected: Boolean) {
+    val ctx = LocalContext.current
     val color = kindColor(item.kind)
     Box(
         Modifier
@@ -215,8 +231,15 @@ private fun FileThumb(item: FileItem, selected: Boolean) {
             selected -> Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.onPrimary)
             (item.kind == FileKind.IMAGE || item.kind == FileKind.VIDEO) && item.canRead -> {
                 Icon(kindIcon(item.kind), null, tint = color)
+                // Size and date in the cache key: a file replaced from the PC gets a new thumbnail.
+                val request = remember(item.path, item.size, item.modified) {
+                    ImageRequest.Builder(ctx)
+                        .data(File(item.path))
+                        .memoryCacheKeyExtra("v", "${item.size}:${item.modified}")
+                        .build()
+                }
                 AsyncImage(
-                    model = File(item.path),
+                    model = request,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
@@ -456,6 +479,7 @@ fun DetailsDialog(item: FileItem, onDismiss: () -> Unit) {
                     else -> Fmt.size(d.bytes)
                 }
                 DetailRow(stringResource(R.string.size), sizeText)
+                rememberDuration(item)?.let { DetailRow(stringResource(R.string.duration), Fmt.duration(it)) }
                 if (item.isDir && d != null && !item.viaRoot) {
                     DetailRow(stringResource(R.string.contents), stringResource(R.string.contents_value, d.files, d.dirs))
                 }

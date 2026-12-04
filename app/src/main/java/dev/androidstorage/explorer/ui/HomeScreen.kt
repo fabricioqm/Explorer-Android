@@ -98,14 +98,16 @@ private fun quickFolders(p: String): List<QuickFolder> {
 @Composable
 fun HomeScreen(vm: ExplorerViewModel, hasAccess: Boolean, refreshKey: Int, snackbar: SnackbarHostState) {
     val ctx = LocalContext.current
-    val volumes = remember(refreshKey, hasAccess) { FileRepo.volumes(ctx) }
+    // Re-read when files change (e.g. from a PC over USB), so free space stays current.
+    val filesVersion = vm.filesVersion
+    val volumes = remember(refreshKey, hasAccess, filesVersion) { FileRepo.volumes(ctx) }
     val primaryVolume = volumes.firstOrNull { !it.removable }
     val primary = primaryVolume?.path ?: Environment.getExternalStorageDirectory().path
-    val quick = remember(primary, refreshKey, hasAccess) { quickFolders(primary) }
+    val quick = remember(primary, refreshKey, hasAccess, filesVersion) { quickFolders(primary) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var detailsFor by remember { mutableStateOf<Volume?>(null) }
 
-    LaunchedEffect(primaryVolume?.path, refreshKey, hasAccess) {
+    LaunchedEffect(primaryVolume?.path, refreshKey, hasAccess, filesVersion) {
         primaryVolume?.let { vm.scanStorage(it) }
     }
 
@@ -177,7 +179,7 @@ fun HomeScreen(vm: ExplorerViewModel, hasAccess: Boolean, refreshKey: Int, snack
                 items(quick.chunked(2)) { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { q ->
-                            QuickTile(q, Modifier.weight(1f)) { vm.openFolder(q.path, primary) }
+                            QuickTile(q, Modifier.weight(1f)) { vm.openShortcut(q.path) }
                         }
                         if (row.size == 1) Spacer(Modifier.weight(1f))
                     }

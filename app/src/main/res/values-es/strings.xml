@@ -134,6 +134,7 @@
     <string name="folder">Carpeta</string>
     <string name="unknown_type">Desconocido (.%s)</string>
     <string name="size">Tamaño</string>
+    <string name="duration">Duración</string>
     <string name="calculating">Calculando…</string>
     <string name="size_partial">%s (aprox., hay partes sin acceso)</string>
     <string name="contents">Contenido</string>
