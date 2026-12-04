@@ -1,4 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.BuiltArtifactsLoader
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -62,6 +64,47 @@ abstract class VerifyOfflineTask : DefaultTask() {
     }
 }
 
+/**
+ * Keeps every release in one place: copies the APK to dist/Explorer-v<version>.apk
+ * and lists the SHA-256 of every APK there in dist/SHA256SUMS.txt.
+ */
+abstract class DistApkTask : DefaultTask() {
+    @get:InputFiles
+    abstract val apkFolder: DirectoryProperty
+
+    @get:Internal
+    abstract val loader: Property<BuiltArtifactsLoader>
+
+    @get:Input
+    abstract val version: Property<String>
+
+    @get:Internal
+    abstract val distDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val apk = loader.get().load(apkFolder.get())?.elements?.singleOrNull()?.outputFile
+            ?: throw GradleException("No APK found in ${apkFolder.get().asFile}")
+        val dir = distDir.get().asFile.apply { mkdirs() }
+        val target = File(dir, "Explorer-v${version.get()}.apk")
+        // Never replaced: it may be the published release, and every build is signed slightly differently.
+        if (target.exists()) {
+            logger.lifecycle(
+                "Kept dist/${target.name} (already there). New build: $apk\n" +
+                    "To publish a new APK, raise versionName (or delete that file to replace it).",
+            )
+        } else {
+            File(apk).copyTo(target)
+            logger.lifecycle("APK: dist/${target.name}")
+        }
+        val sums = dir.listFiles { f -> f.extension == "apk" }.orEmpty().sortedBy { it.name }.joinToString("") { f ->
+            val hash = MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
+            "$hash  ${f.name}\n"
+        }
+        File(dir, "SHA256SUMS.txt").writeText(sums)
+    }
+}
+
 androidComponents {
     onVariants { variant ->
         val cap = variant.name.replaceFirstChar { it.uppercase() }
@@ -76,6 +119,16 @@ androidComponents {
         }
         tasks.matching { it.name == "assemble$cap" || it.name == "bundle$cap" }
             .configureEach { dependsOn(verify) }
+
+        if (variant.buildType == "release") {
+            val dist = tasks.register<DistApkTask>("dist$cap") {
+                apkFolder.set(variant.artifacts.get(SingleArtifact.APK))
+                loader.set(variant.artifacts.getBuiltArtifactsLoader())
+                version.set(variant.outputs.single().versionName.map { it ?: "unknown" })
+                distDir.set(rootProject.layout.projectDirectory.dir("dist"))
+            }
+            tasks.matching { it.name == "assemble$cap" }.configureEach { finalizedBy(dist) }
+        }
     }
 }
 
